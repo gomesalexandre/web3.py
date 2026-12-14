@@ -262,9 +262,14 @@ class BaseWeb3:
                 d_number = number
             else:
                 d_number = decimal.Decimal(value=number)
-            wei = d_number * eth_units[unit.lower()]
-            if wei != wei.to_integral_value():
-                raise ValueError(
+            # Units are powers of ten. Count the digits before the shifted
+            # decimal point so the active context cannot round away a fraction.
+            scale = eth_units[unit.lower()].adjusted()
+            whole_digits = max(0, d_number.adjusted() + 1 + scale)
+            if not d_number.is_finite() or any(
+                d_number.as_tuple().digits[whole_digits:]
+            ):
+                raise Web3ValueError(
                     f"Cannot convert {number} {unit} to an integer number of wei"
                 )
         return cast(Wei, to_wei(number, unit))
